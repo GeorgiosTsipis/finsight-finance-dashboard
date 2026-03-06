@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinSight — Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-page">
+
+  <header class="dash-header">
+    <div class="header-left">
+      <div class="header-brand">
+        <div class="header-brand-icon">💹</div>
+        <div class="header-brand-name">Fin<span>Sight</span></div>
+      </div>
+      <div class="header-divider"></div>
+      <div class="header-meta">
+        <strong>{{ filename }}</strong>
+        &nbsp;·&nbsp; {{ data.date_range.from }} – {{ data.date_range.to }}
+      </div>
+    </div>
+    <a href="/" class="btn-new">↑ New Upload</a>
+  </header>
+
+  <main class="dash-main">
+
+    <!-- Cards -->
+    <p class="section-label">Overview</p>
+    <section class="cards-grid">
+
+      <div class="card card-income">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">💰</span>
+        <p class="card-label">Total Income</p>
+        <p class="card-value">€{{ "%.2f"|format(data.total_income) }}</p>
+      </div>
+
+      <div class="card card-expense">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">💸</span>
+        <p class="card-label">Total Expenses</p>
+        <p class="card-value">€{{ "%.2f"|format(data.total_expenses) }}</p>
+      </div>
+
+      <div class="card {% if data.net_savings >= 0 %}card-savings{% else %}card-deficit{% endif %}">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">{% if data.net_savings >= 0 %}📈{% else %}📉{% endif %}</span>
+        <p class="card-label">Net Savings</p>
+        <p class="card-value">€{{ "%.2f"|format(data.net_savings) }}</p>
+      </div>
+
+      <div class="card card-neutral">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">🎯</span>
+        <p class="card-label">Savings Rate</p>
+        <p class="card-value">{{ data.savings_rate }}%</p>
+      </div>
+
+      <div class="card card-neutral">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">🔢</span>
+        <p class="card-label">Transactions</p>
+        <p class="card-value">{{ data.transaction_count }}</p>
+      </div>
+
+      <div class="card card-neutral">
+        <div class="card-accent-line"></div>
+        <span class="card-icon">🏷️</span>
+        <p class="card-label">Top Category</p>
+        <p class="card-value card-value--sm">{{ data.top_category }}</p>
+      </div>
+
+    </section>
+
+    <!-- Charts -->
+    <p class="section-label">Breakdown</p>
+    <section class="charts-grid">
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <h2>Spending by Category</h2>
+          <span class="chart-title-sub">expenses only</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <h2>Monthly Spending</h2>
+          <span class="chart-title-sub">total per month</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+
+      {% if chart_balance_dates %}
+      <div class="chart-card chart-card--wide">
+        <div class="chart-title">
+          <h2>Balance Over Time</h2>
+          <span class="chart-title-sub">account balance trend</span>
+        </div>
+        <div class="chart-container chart-container--wide">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+      {% endif %}
+
+    </section>
+
+    <!-- Transactions -->
+    <p class="section-label">Transactions</p>
+    <section class="table-section">
+
+      <div class="table-top">
+        <h2>All Transactions</h2>
+        <div class="table-controls">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search..." class="search-input"/>
+          </div>
+          <select id="categoryFilter" class="filter-select">
+            <option value="">All Categories</option>
+            {% for cat in data.category_totals.keys() %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+          <select id="typeFilter" class="filter-select">
+            <option value="">All Types</option>
+            <option value="expense">Expenses</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="txTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th style="text-align:right">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            {% for tx in data.transactions | reverse %}
+            <tr class="tx-row"
+                data-category="{{ tx.category }}"
+                data-type="{{ tx.amount_class }}"
+                data-desc="{{ tx.description | lower }}">
+              <td class="tx-date">{{ tx.date }}</td>
+              <td class="tx-desc">{{ tx.description }}</td>
+              <td>
+                <span class="category-badge cat-{{ tx.category | replace(' ', '-') | replace('&', '') | lower }}">
+                  {{ tx.category }}
+                </span>
+              </td>
+              <td class="tx-amount {{ tx.amount_class }}">{{ tx.display_amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p id="noResults" style="display:none;" class="no-results">// no transactions match your filters</p>
+      </div>
+
+      <div class="table-footer">
+        <p class="table-count" id="tableCount"></p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="/static/js/charts.js"></script>
+  <script>
+    const PIE_LABELS  = {{ chart_categories | tojson }};
+    const PIE_VALUES  = {{ chart_amounts | tojson }};
+    const BAR_LABELS  = {{ chart_months | tojson }};
+    const BAR_VALUES  = {{ chart_monthly_spend | tojson }};
+    const LINE_DATES  = {{ chart_balance_dates | tojson }};
+    const LINE_VALUES = {{ chart_balance_vals | tojson }};
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildCharts(PIE_LABELS, PIE_VALUES, BAR_LABELS, BAR_VALUES, LINE_DATES, LINE_VALUES);
+      initFilters();
+    });
+  </script>
+
+</body>
+</html>

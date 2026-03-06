@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Finance Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="upload-page">
+
+  <div class="upload-wrapper">
+    <div class="upload-card">
+
+      <div class="upload-icon">💰</div>
+      <h1>Personal Finance Dashboard</h1>
+      <p class="subtitle">Upload your bank statement CSV and get instant spending insights</p>
+
+      {% if error %}
+      <div class="error-banner">
+        <span>⚠️</span> {{ error }}
+      </div>
+      {% endif %}
+
+      <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-icon">📂</div>
+          <p class="drop-title">Drag & drop your CSV here</p>
+          <p class="drop-sub">or click to browse</p>
+          <input type="file" name="file" id="fileInput" accept=".csv" required />
+        </div>
+
+        <div class="file-selected" id="fileSelected" style="display:none;">
+          <span class="file-icon">📄</span>
+          <span id="fileName"></span>
+          <button type="button" id="clearFile">✕</button>
+        </div>
+
+        <button type="submit" class="btn-upload" id="submitBtn" disabled>
+          <span id="btnText">Analyse My Finances</span>
+          <span id="btnLoading" style="display:none;">Analysing...</span>
+        </button>
+      </form>
+
+      <div class="upload-hints">
+        <p>✅ Supports most bank CSV exports</p>
+        <p>✅ Needs columns: Date, Description, Amount</p>
+        <p>✅ Your data never leaves your machine</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const dropZone     = document.getElementById('dropZone');
+    const fileInput    = document.getElementById('fileInput');
+    const fileSelected = document.getElementById('fileSelected');
+    const fileName     = document.getElementById('fileName');
+    const clearFile    = document.getElementById('clearFile');
+    const submitBtn    = document.getElementById('submitBtn');
+    const btnText      = document.getElementById('btnText');
+    const btnLoading   = document.getElementById('btnLoading');
+    const form         = document.getElementById('uploadForm');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.name.endsWith('.csv')) {
+        setFile(file);
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) setFile(fileInput.files[0]);
+    });
+
+    function setFile(file) {
+      fileName.textContent = file.name;
+      dropZone.style.display = 'none';
+      fileSelected.style.display = 'flex';
+      submitBtn.disabled = false;
+    }
+
+    clearFile.addEventListener('click', () => {
+      fileInput.value = '';
+      dropZone.style.display = 'flex';
+      fileSelected.style.display = 'none';
+      submitBtn.disabled = true;
+    });
+
+    form.addEventListener('submit', () => {
+      btnText.style.display = 'none';
+      btnLoading.style.display = 'inline';
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
